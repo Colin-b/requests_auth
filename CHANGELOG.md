@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Added `use_template_strings` parameter to `DisplaySettings` to support using `string.Template` format (`${variable}`) instead of `str.format()` (`{variable}`) for HTML templates with CSS/JS curly braces.
 
 ## [8.0.0] - 2024-06-18
 ### Added

@@ -691,21 +691,33 @@ OAuth2.token_cache = JsonTokenFileCache('path/to/my_token_cache.json')
 
 ### Managing the web browser
 
-You can configure the browser display settings thanks to `requests_auth.OAuth2.display` as in the following:
-```python
-from requests_auth import OAuth2, DisplaySettings
+You can customize the way the authentication web page is displayed by providing a custom `DisplaySettings` instance to `OAuth2.display`.
 
-OAuth2.display = DisplaySettings()
+```python
+import requests
+from requests_auth import OAuth2AuthorizationCode, DisplaySettings
+
+# Customize display time
+requests_auth.OAuth2.display = DisplaySettings(
+    success_display_time=5,  # Increase the duration of the success page display to 5 milliseconds.
+    failure_display_time=5000,  # Increase the duration of the failure page display to 5 seconds.
+)
+
+# Customize HTML pages
+requests_auth.OAuth2.display = DisplaySettings(
+    success_html="<body><div>Successfully authenticated</div></body>",  # Customize the success page.
+    failure_html="<body><div>Authentication failed: {information}</div></body>",  # Customize the failure page.
+)
+
+# Use template strings for HTML with CSS/JS curly braces
+requests_auth.OAuth2.display = DisplaySettings(
+    use_template_strings=True,  # Use ${variable} format instead of {variable}
+    success_html="<body><style>div { color: blue; }</style><div>Success: ${display_time}</div></body>",
+    failure_html="<body><style>div { color: red; }</style><div>Failed: ${display_time} - ${information}</div></body>",
+)
 ```
 
-The following parameters can be provided to `DisplaySettings`:
-
-| Name                   | Description                                                                                                                                                                      | Default value |
-|:-----------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:--------------|
-| `success_display_time` | In case a code or token is successfully received, this is the maximum amount of milliseconds the success page will be displayed in your browser.                                 | 1             |
-| `success_html`         | In case a code or token is successfully received, this is the success page that will be displayed in your browser. `{display_time}` is expected in this content.                 |               |
-| `failure_display_time` | In case received code or token is not valid, this is the maximum amount of milliseconds the failure page will be displayed in your browser.                                      | 10_000        |
-| `failure_html`         | In case received code or token is not valid, this is the failure page that will be displayed in your browser. `{information}` and `{display_time}` are expected in this content. |               |
+Note that `{display_time}` (or `${display_time}` with `use_template_strings=True`) is expected in success page and both `{display_time}` and `{information}` (or `${display_time}` and `${information}` with `use_template_strings=True`) are expected in failure page.
 
 ## API key in header
 
