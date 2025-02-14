@@ -35,12 +35,7 @@ class OAuth2ResponseHandler(BaseHTTPRequestHandler):
         except Exception as e:
             self.server.request_error = e
             logger.exception("Unable to properly perform authentication.")
-            self.send_html(
-                OAuth2.display.failure_html.format(
-                    display_time=OAuth2.display.failure_display_time,
-                    information=str(e).replace("\n", "<br>"),
-                )
-            )
+            self._send_failure_response(e)
 
     def do_POST(self):
         logger.debug(f"POST received on {self.path}")
@@ -50,12 +45,7 @@ class OAuth2ResponseHandler(BaseHTTPRequestHandler):
         except Exception as e:
             self.server.request_error = e
             logger.exception("Unable to properly perform authentication.")
-            self.send_html(
-                OAuth2.display.failure_html.format(
-                    display_time=OAuth2.display.failure_display_time,
-                    information=str(e).replace("\n", "<br>"),
-                )
-            )
+            self._send_failure_response(e)
 
     def _parse_grant(self, arguments: dict):
         grants = arguments.get(self.server.grant_details.name)
@@ -72,9 +62,22 @@ class OAuth2ResponseHandler(BaseHTTPRequestHandler):
         logger.debug(f"Received states: {states}")
         state = states[0]
         self.server.grant = state, grant
+        self._send_success_response()
+
+    def _send_success_response(self):
+        """Send the success HTML response."""
         self.send_html(
             OAuth2.display.success_html.format(
                 display_time=OAuth2.display.success_display_time
+            )
+        )
+
+    def _send_failure_response(self, error: Exception):
+        """Send the failure HTML response with error information."""
+        self.send_html(
+            OAuth2.display.failure_html.format(
+                display_time=OAuth2.display.failure_display_time,
+                information=str(error).replace("\n", "<br>"),
             )
         )
 
