@@ -1048,6 +1048,87 @@ def test_response_type_can_be_provided_in_url(
     tab.assert_success()
 
 
+def test_oauth2_authorization_code_flow_uses_template_strings_success(
+    token_cache, responses: RequestsMock, browser_mock: BrowserMock
+):
+    auth = requests_auth.OAuth2AuthorizationCode(
+        "http://provide_code",
+        "http://provide_token",
+    )
+    # Set template strings mode
+    requests_auth.OAuth2.display = requests_auth.DisplaySettings(
+        use_template_strings=True,
+        success_html="<div>${display_time}</div>",
+    )
+
+    # Test success case
+    state = "163f0455b3e9cad3ca04254e5a0169553100d3aa0756c7964d897da316a695ffed5b4f46ef305094fd0a88cfe4b55ff257652015e4aa8f87b97513dba440f8de"
+    tab_success = browser_mock.add_response(
+        opened_url=f"http://provide_code?response_type=code&state={state}&redirect_uri=http%3A%2F%2Flocalhost%3A5000%2F",
+        reply_url=f"http://localhost:5000#code=SplxlOBeZQQYbYS6WxSbIA&state={state}",
+        displayed_html="<div>${display_time}</div>",
+    )
+
+    responses.post(
+        "http://provide_token",
+        json={
+            "access_token": "2YotnFZFEjr1zCsicMWpAA",
+            "token_type": "example",
+            "expires_in": 3600,
+            "refresh_token": "tGzv3JOkF0XG5Qx2TlKWIA",
+            "example_parameter": "example_value",
+        },
+        match=[
+            urlencoded_params_matcher(
+                {
+                    "grant_type": "authorization_code",
+                    "redirect_uri": "http://localhost:5000/",
+                    "response_type": "code",
+                    "code": "SplxlOBeZQQYbYS6WxSbIA",
+                }
+            ),
+        ],
+    )
+    responses.get(
+        "http://authorized_only",
+        match=[header_matcher({"Authorization": "Bearer 2YotnFZFEjr1zCsicMWpAA"})],
+    )
+
+    requests.get("http://authorized_only", auth=auth)
+
+    tab_success.assert_success(template_strings=True)
+
+
+def test_oauth2_authorization_code_flow_uses_template_strings_failure(
+    token_cache, responses: RequestsMock, browser_mock: BrowserMock
+):
+    auth = requests_auth.OAuth2AuthorizationCode(
+        "http://provide_code",
+        "http://provide_token",
+    )
+    # Set template strings mode
+    requests_auth.OAuth2.display = requests_auth.DisplaySettings(
+        use_template_strings=True,
+        failure_html="<div>${display_time} - ${information}</div>",
+    )
+
+    # Test failure case
+    state = "163f0455b3e9cad3ca04254e5a0169553100d3aa0756c7964d897da316a695ffed5b4f46ef305094fd0a88cfe4b55ff257652015e4aa8f87b97513dba440f8de"
+    tab_failure = browser_mock.add_response(
+        opened_url=f"http://provide_code?response_type=code&state={state}&redirect_uri=http%3A%2F%2Flocalhost%3A5000%2F",
+        reply_url="http://localhost:5000#error=invalid_request",
+        displayed_html="<div>${display_time} - ${information}</div>",
+    )
+
+    with pytest.raises(requests_auth.InvalidGrantRequest):
+        requests.get("http://authorized_only", auth=auth)
+
+    tab_failure.assert_failure(
+        "invalid_request: The request is missing a required parameter, includes an invalid parameter value, includes a parameter more than once, or is otherwise malformed.",
+        template_strings=True,
+    )
+
+
 def test_authorization_url_is_mandatory():
     with pytest.raises(Exception) as exception_info:
         requests_auth.OAuth2AuthorizationCode("", "http://test_url")

@@ -1,3 +1,4 @@
+from string import Template
 import urllib.request
 import threading
 from urllib.parse import urlsplit
@@ -243,16 +244,35 @@ p {{
         )
         return urllib.request.urlopen(reply_url, data=self.data).read()
 
-    def assert_success(self, timeout: int = 1) -> None:
+    def assert_success(self, timeout: int = 1, template_strings: bool = False) -> None:
         self.join()
-        assert self.content == self.success_html.format(display_time=timeout)
+        if not template_strings:
+            assert self.content == self.success_html.format(display_time=timeout)
+        else:
+            expected = Template(self.success_html).safe_substitute(display_time=timeout)
+            assert (
+                self.content == expected
+            ), f"Got {self.content} but expected {expected}"
         self.checked = True
 
-    def assert_failure(self, expected_message: str, timeout: int = 10_000) -> None:
+    def assert_failure(
+        self,
+        expected_message: str,
+        timeout: int = 10_000,
+        template_strings: bool = False,
+    ) -> None:
         self.join()
-        assert self.content == self.failure_html.format(
-            display_time=timeout, information=expected_message
-        )
+        if not template_strings:
+            assert self.content == self.failure_html.format(
+                display_time=timeout, information=expected_message
+            )
+        else:
+            expected = Template(self.failure_html).safe_substitute(
+                display_time=timeout, information=expected_message
+            )
+            assert (
+                self.content == expected
+            ), f"Got {self.content} but expected {expected}"
         self.checked = True
 
 
