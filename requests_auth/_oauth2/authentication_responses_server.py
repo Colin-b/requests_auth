@@ -4,6 +4,7 @@ import requests
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 from socket import socket
+from string import Template
 
 from requests_auth._oauth2.common import OAuth2
 
@@ -66,20 +67,30 @@ class OAuth2ResponseHandler(BaseHTTPRequestHandler):
 
     def _send_success_response(self):
         """Send the success HTML response."""
-        self.send_html(
-            OAuth2.display.success_html.format(
+        if OAuth2.display.use_template_strings:
+            template = Template(OAuth2.display.success_html)
+            html = template.safe_substitute(
                 display_time=OAuth2.display.success_display_time
             )
-        )
+        else:
+            html = OAuth2.display.success_html.format(
+                display_time=OAuth2.display.success_display_time
+            )
+        self.send_html(html)
 
     def _send_failure_response(self, error: Exception):
         """Send the failure HTML response with error information."""
-        self.send_html(
-            OAuth2.display.failure_html.format(
-                display_time=OAuth2.display.failure_display_time,
-                information=str(error).replace("\n", "<br>"),
+        error_info = str(error).replace("\n", "<br>")
+        if OAuth2.display.use_template_strings:
+            template = Template(OAuth2.display.failure_html)
+            html = template.safe_substitute(
+                display_time=OAuth2.display.failure_display_time, information=error_info
             )
-        )
+        else:
+            html = OAuth2.display.failure_html.format(
+                display_time=OAuth2.display.failure_display_time, information=error_info
+            )
+        self.send_html(html)
 
     def _get_form(self):
         content_length = int(self.headers.get("Content-Length", 0))

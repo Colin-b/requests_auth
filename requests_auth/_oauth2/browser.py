@@ -128,6 +128,7 @@ p {{
         success_html: str = None,
         failure_display_time: int = 10_000,
         failure_html: str = None,
+        use_template_strings: bool = False,
     ):
         """
         :param success_display_time: In case a code/token is successfully received,
@@ -142,10 +143,13 @@ p {{
         :param failure_html: In case received code or token is not valid,
         this is the failure page that will be displayed in your browser.
         `{information}` and `{display_time}` are expected in this content.
+        :param use_template_strings: If True, use string.Template for variable substitution (${variable}),
+        if False use str.format() ({variable}). Default is False.
         """
         # Time is expressed in milliseconds
         self.success_display_time = success_display_time
         self.success_html = success_html or self._default_success
+        self.use_template_strings = use_template_strings
 
         # Time is expressed in milliseconds
         self.failure_display_time = failure_display_time
