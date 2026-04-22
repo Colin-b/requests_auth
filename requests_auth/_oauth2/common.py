@@ -46,10 +46,13 @@ def _content_from_response(response: requests.Response) -> dict:
 
 
 def request_new_grant_with_post(
-    url: str, data, grant_name: str, timeout: float, session: requests.Session
+    url: str, grant_name: str, timeout: float, session: requests.Session, data: dict = None, json: dict = None
 ) -> (str, int, str):
     with session:
-        response = session.post(url, data=data, timeout=timeout)
+        if data is not None:
+            response = session.post(url, data=data, timeout=timeout)
+        else:
+            response = session.post(url, json=json, timeout=timeout)
         if not response:
             # As described in https://tools.ietf.org/html/rfc6749#section-5.2
             raise InvalidGrantRequest(response)
