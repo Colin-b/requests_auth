@@ -98,10 +98,10 @@ class OAuth2ResourceOwnerPasswordCredentials(requests.auth.AuthBase, SupportMult
         # As described in https://tools.ietf.org/html/rfc6749#section-4.3.3
         token, expires_in, refresh_token = request_new_grant_with_post(
             self.token_url,
-            self.data,
             self.token_field_name,
             self.timeout,
             self.session,
+            data=self.data,
         )
         # Handle both Access and Bearer tokens
         return (
@@ -115,10 +115,10 @@ class OAuth2ResourceOwnerPasswordCredentials(requests.auth.AuthBase, SupportMult
         self.refresh_data["refresh_token"] = refresh_token
         token, expires_in, refresh_token = request_new_grant_with_post(
             self.token_url,
-            self.refresh_data,
             self.token_field_name,
             self.timeout,
             self.session,
+            data=self.refresh_data,
         )
         return self.state, token, expires_in, refresh_token
 

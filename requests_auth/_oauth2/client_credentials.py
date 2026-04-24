@@ -63,6 +63,12 @@ class OAuth2ClientCredentials(requests.auth.AuthBase, SupportMultiAuth):
 
         # As described in https://tools.ietf.org/html/rfc6749#section-4.4.2
         self.data = {"grant_type": "client_credentials"}
+        self.post_as_json = kwargs.pop("post_as_json", False)
+
+        if self.post_as_json:
+            self.data["client_id"] = self.client_id
+            self.data["client_secret"] = self.client_secret
+
         scope = kwargs.pop("scope", None)
         if scope:
             self.data["scope"] = " ".join(scope) if isinstance(scope, list) else scope
@@ -81,15 +87,26 @@ class OAuth2ClientCredentials(requests.auth.AuthBase, SupportMultiAuth):
         r.headers[self.header_name] = self.header_value.format(token=token)
         return r
 
-    def request_new_token(self) -> tuple:
-        # As described in https://tools.ietf.org/html/rfc6749#section-4.4.3
-        token, expires_in, _ = request_new_grant_with_post(
+    def request_new_grant_with_post(self) -> (str, int, str):
+        if self.post_as_json:
+            return request_new_grant_with_post(
+                self.token_url,
+                self.token_field_name,
+                self.timeout,
+                self.session,
+                json=self.data,
+            )
+        return request_new_grant_with_post(
             self.token_url,
-            self.data,
             self.token_field_name,
             self.timeout,
             self.session,
+            data=self.data,
         )
+
+    def request_new_token(self) -> tuple:
+        # As described in https://tools.ietf.org/html/rfc6749#section-4.4.3
+        token, expires_in, _ = self.request_new_grant_with_post()
         # Handle both Access and Bearer tokens
         return (self.state, token, expires_in) if expires_in else (self.state, token)
 

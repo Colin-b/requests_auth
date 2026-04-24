@@ -151,10 +151,10 @@ class OAuth2AuthorizationCode(requests.auth.AuthBase, SupportMultiAuth, BrowserA
         # As described in https://tools.ietf.org/html/rfc6749#section-4.1.4
         token, expires_in, refresh_token = request_new_grant_with_post(
             self.token_url,
-            self.token_data,
             self.token_field_name,
             self.timeout,
             self.session,
+            data=self.token_data,
         )
         # Handle both Access and Bearer tokens
         return (
@@ -168,10 +168,10 @@ class OAuth2AuthorizationCode(requests.auth.AuthBase, SupportMultiAuth, BrowserA
         self.refresh_data["refresh_token"] = refresh_token
         token, expires_in, refresh_token = request_new_grant_with_post(
             self.token_url,
-            self.refresh_data,
             self.token_field_name,
             self.timeout,
             self.session,
+            data=self.refresh_data,
         )
         return self.state, token, expires_in, refresh_token
 
